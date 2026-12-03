@@ -7,34 +7,29 @@ import ActiveSession from "@/pages/active-session";
 import Dashboard from "@/pages/dashboard";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Brain, LayoutDashboard, Activity } from "lucide-react";
-import { Button } from "@/components/ui/button";
 
 function Router() {
   return (
     <Switch>
-      {/* Main session page */}
       <Route path="/" component={ActiveSession} />
-
-      {/* Existing stats dashboard */}
       <Route path="/dashboard" component={Dashboard} />
-
-      {/* Fallback route */}
       <Route component={ActiveSession} />
     </Switch>
   );
 }
+
+const navLinkClass =
+  "inline-flex h-9 items-center justify-center rounded-md px-3 text-sm font-medium text-foreground/80 transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
 
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <div className="min-h-screen bg-background">
-          {/* Navigation Header */}
           <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
             <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
               <div className="flex items-center gap-6">
-                {/* Logo + Title */}
-                <Link href="/" className="flex items-center gap-2">
+                <Link href="/" className="flex items-center gap-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   <div className="p-2 bg-primary rounded-lg">
                     <Brain className="w-5 h-5 text-primary-foreground" />
                   </div>
@@ -43,42 +38,24 @@ function App() {
                   </span>
                 </Link>
 
-                {/* Navigation buttons */}
-                <nav className="flex items-center gap-2">
-                  <Link href="/">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      data-testid="link-session"
-                    >
-                      <Activity className="w-4 h-4 mr-2" />
-                      Session
-                    </Button>
-                  </Link>
-
-                  <Link href="/dashboard">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      data-testid="link-dashboard"
-                    >
-                      <LayoutDashboard className="w-4 h-4 mr-2" />
-                      Dashboard
-                    </Button>
-                  </Link>
+                <nav aria-label="Main navigation" className="flex items-center gap-2">
+                  {/* Use normal browser navigation here. This intentionally reloads the
+                      page so Dashboard behaves exactly like opening /dashboard directly. */}
+                  <a href="/" className={navLinkClass} data-testid="link-session" aria-label="Go to Session">
+                    <Activity className="w-4 h-4 mr-2" />
+                    Session
+                  </a>
+                  <a href="/dashboard" className={navLinkClass} data-testid="link-dashboard" aria-label="Go to Dashboard">
+                    <LayoutDashboard className="w-4 h-4 mr-2" />
+                    Dashboard
+                  </a>
                 </nav>
               </div>
-
-              {/* Dark/Light mode toggle */}
               <ThemeToggle />
             </div>
           </header>
-
-          {/* Page content */}
           <Router />
         </div>
-
-        {/* Toast notifications (for success/error messages) */}
         <Toaster />
       </TooltipProvider>
     </QueryClientProvider>

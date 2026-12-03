@@ -39,6 +39,14 @@ export default function Dashboard() {
             <Button
               variant="outline"
               size="sm"
+              onClick={() => { window.location.href = "/"; }}
+              data-testid="button-back-to-session"
+            >
+              Back to Session
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
               onClick={handleExportCSV}
               data-testid="button-export-csv"
             >

@@ -75,7 +75,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get a single session by ID
   app.get("/api/sessions/:id", async (req, res) => {
     try {
-      const session = await storage.getSessionById(req.params.id);
+      const session = await storage.getSession(req.params.id);
       if (!session) {
         return res.status(404).json({ error: "Session not found" });
       }
@@ -146,7 +146,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get attention statistics
   app.get("/api/stats", async (_req, res) => {
     try {
-      const stats = await storage.getStats();
+      const stats = await storage.getSessionStats();
       res.json(stats);
     } catch (error) {
       console.error("Error fetching stats:", error);

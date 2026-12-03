@@ -60,7 +60,8 @@ export default function ActiveSession() {
 
   const saveSessionMutation = useMutation({
     mutationFn: async (sessionData: any) => {
-      return apiRequest("POST", "/api/sessions", sessionData);
+      const response = await apiRequest("POST", "/api/sessions", sessionData);
+      return await response.json();
     },
     onSuccess: (data) => {
       currentSessionId.current = data.id;
@@ -124,18 +125,16 @@ export default function ActiveSession() {
         }
 
         if (pendingMetricsRef.current.length > 0 && currentSessionId.current) {
-          const metricsToSave = [...pendingMetricsRef.current];
+          // Keep each request small; large unbounded batches can exceed the JSON body limit.
+          const metricsToSave = pendingMetricsRef.current.slice(0, 25);
           const saveCount = metricsToSave.length;
 
           isSavingMetricsRef.current = true;
           try {
             await saveMetricsMutation.mutateAsync(metricsToSave);
-            setPendingMetrics((current) => {
-              if (current.length >= saveCount) {
-                return current.slice(saveCount);
-              }
-              return current;
-            });
+            const remaining = pendingMetricsRef.current.slice(saveCount);
+            pendingMetricsRef.current = remaining;
+            setPendingMetrics(remaining);
           } catch (error) {
             console.error("Error saving metrics batch:", error);
           } finally {
@@ -156,15 +155,8 @@ export default function ActiveSession() {
 
   const handleStartSession = async () => {
     try {
-      // ⛔ Block starting session if parent email is missing/invalid
-      if (!parentEmail || !parentEmail.includes("@")) {
-        toast({
-          title: "Parent email required",
-          description: "Please enter a valid parent email before starting the session.",
-          variant: "destructive",
-        });
-        return;
-      }
+      // Parent email is optional. It is only used for email alerts;
+      // it must not prevent a user from starting an attention session.
 
       const stream = await navigator.mediaDevices.getUserMedia({ video: true });
       stream.getTracks().forEach((track) => track.stop());
@@ -245,17 +237,23 @@ export default function ActiveSession() {
 
     // Save final batch
     await new Promise((resolve) => setTimeout(resolve, 100));
-    const finalMetrics = [...pendingMetrics];
+    let remainingMetrics = [...pendingMetricsRef.current];
 
-    if (finalMetrics.length > 0 && currentSessionId.current) {
+    if (remainingMetrics.length > 0 && currentSessionId.current) {
       try {
-        await saveMetricsMutation.mutateAsync(finalMetrics);
-        setPendingMetrics([]);
+        // Flush the final queue in small batches so long sessions remain saveable.
+        while (remainingMetrics.length > 0) {
+          const batch = remainingMetrics.slice(0, 25);
+          await saveMetricsMutation.mutateAsync(batch);
+          remainingMetrics = remainingMetrics.slice(batch.length);
+          pendingMetricsRef.current = remainingMetrics;
+          setPendingMetrics(remainingMetrics);
+        }
       } catch (error) {
         console.error("Error saving final metrics:", error);
         toast({
           title: "Error Saving Final Metrics",
-          description: `Failed to save ${finalMetrics.length} metrics. Click Stop again to retry.`,
+          description: `Failed to save the remaining ${remainingMetrics.length} metrics. Click Stop again to retry.`,
           variant: "destructive",
           duration: 10000,
         });
@@ -312,6 +310,13 @@ export default function ActiveSession() {
         });
       }
     }
+
+    // Always refresh dashboard data after stopping, even when no attention
+    // samples were collected or the statistics-update branch was skipped.
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["/api/sessions"] }),
+      queryClient.invalidateQueries({ queryKey: ["/api/stats"] }),
+    ]);
 
     // Reset state
     isStoppingRef.current = false;

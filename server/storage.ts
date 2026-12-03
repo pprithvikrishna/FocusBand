@@ -45,7 +45,16 @@ export class MemStorage implements IStorage {
       normalized.endTime = new Date(normalized.endTime);
     }
     
-    const session: Session = { ...normalized, id };
+    const session: Session = {
+      ...normalized,
+      id,
+      duration: normalized.duration ?? null,
+      averageAttention: normalized.averageAttention ?? null,
+      peakAttention: normalized.peakAttention ?? null,
+      lowestAttention: normalized.lowestAttention ?? null,
+      totalBlinks: normalized.totalBlinks ?? null,
+      averageEyeOpenness: normalized.averageEyeOpenness ?? null,
+    };
     this.sessions.set(id, session);
     return session;
   }

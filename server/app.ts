@@ -27,7 +27,17 @@ declare module 'http' {
     rawBody: unknown
   }
 }
+// Log large API request headers before JSON parsing so rejected payloads can be traced.
+app.use((req, _res, next) => {
+  const contentLength = Number(req.headers['content-length'] || 0);
+  if (req.path.startsWith('/api') && contentLength > 80 * 1024) {
+    log(`Large request: ${req.method} ${req.path} content-length=${contentLength} bytes`, 'request');
+  }
+  next();
+});
+
 app.use(express.json({
+  limit: '256kb',
   verify: (req, _res, buf) => {
     req.rawBody = buf;
   }
@@ -89,7 +99,6 @@ export default async function runApp(
   server.listen({
     port,
     host: "0.0.0.0",
-    reusePort: true,
   }, () => {
     log(`serving on port ${port}`);
   });
