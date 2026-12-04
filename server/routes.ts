@@ -234,6 +234,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+
+  // Teacher-facing quiz performance reports are stored in the linked Google Sheets.
+  // The Apps Script URL and integration secret stay server-side.
+  app.get("/api/quiz-reports", async (_req, res) => {
+    const scriptUrl = process.env.GOOGLE_APPS_SCRIPT_URL;
+    const secret = process.env.GOOGLE_APPS_SCRIPT_SECRET;
+    if (!scriptUrl || !secret) {
+      return res.status(503).json({ error: "Google Apps Script is not configured. Add GOOGLE_APPS_SCRIPT_URL and GOOGLE_APPS_SCRIPT_SECRET to the main FocusBand server environment." });
+    }
+    try {
+      const response = await fetch(scriptUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "getPerformanceReport", secret }),
+      });
+      const data = await response.json() as any;
+      if (!response.ok || data.error) return res.status(502).json({ error: data.error || "Could not retrieve quiz reports." });
+      res.json(data);
+    } catch (error) {
+      console.error("Error fetching quiz reports:", error);
+      res.status(502).json({ error: "Could not reach the Google Apps Script report service." });
+    }
+  });
+
+  app.post("/api/quiz-reports/:quizId/email", async (req, res) => {
+    const scriptUrl = process.env.GOOGLE_APPS_SCRIPT_URL;
+    const secret = process.env.GOOGLE_APPS_SCRIPT_SECRET;
+    if (!scriptUrl || !secret) return res.status(503).json({ error: "Google Apps Script is not configured." });
+    try {
+      const response = await fetch(scriptUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "sendReport", quizId: req.params.quizId, secret }),
+      });
+      const data = await response.json() as any;
+      if (!response.ok || data.error) return res.status(502).json({ error: data.error || "Could not email the report." });
+      res.json(data);
+    } catch (error) {
+      console.error("Error emailing quiz report:", error);
+      res.status(502).json({ error: "Could not reach the Google Apps Script report service." });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

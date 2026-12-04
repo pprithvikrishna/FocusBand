@@ -6,13 +6,17 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import ActiveSession from "@/pages/active-session";
 import Dashboard from "@/pages/dashboard";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Brain, LayoutDashboard, Activity } from "lucide-react";
+import { Brain, LayoutDashboard, Activity, BookOpen, FileText } from "lucide-react";
+import QuizAssistantPage from "@/pages/quiz-assistant";
+import PerformanceReportPage from "@/pages/performance-report";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={ActiveSession} />
       <Route path="/dashboard" component={Dashboard} />
+      <Route path="/quiz-assistant" component={QuizAssistantPage} />
+      <Route path="/performance-report" component={PerformanceReportPage} />
       <Route component={ActiveSession} />
     </Switch>
   );
@@ -48,6 +52,14 @@ function App() {
                   <a href="/dashboard" className={navLinkClass} data-testid="link-dashboard" aria-label="Go to Dashboard">
                     <LayoutDashboard className="w-4 h-4 mr-2" />
                     Dashboard
+                  </a>
+                  <a href="/quiz-assistant" className={navLinkClass} data-testid="link-quiz-assistant" aria-label="Open Quiz Assistant">
+                    <BookOpen className="w-4 h-4 mr-2" />
+                    Quiz Assistant
+                  </a>
+                  <a href="/performance-report" className={navLinkClass} data-testid="link-performance-report" aria-label="Open Performance Report">
+                    <FileText className="w-4 h-4 mr-2" />
+                    Performance Report
                   </a>
                 </nav>
               </div>
