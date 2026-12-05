@@ -3,7 +3,9 @@ import { Button } from "@/components/ui/button";
 import { ExternalLink } from "lucide-react";
 
 export default function QuizAssistantPage() {
-  const quizUrl = "http://localhost:5001";
+  const quizUrl =
+  import.meta.env.VITE_QUIZ_ASSISTANT_URL ||
+  "http://localhost:5001";
   return (
     <div className="min-h-screen bg-background">
       <div className="max-w-7xl mx-auto px-4 py-6 space-y-4">
