@@ -261,29 +261,64 @@ export default function ActiveSession() {
         setIsSessionActive(true);
         return;
       }
-    }
 
-    // Update session with final statistics
-    if (sessionDuration > 0 && allScores.length > 0 && currentSessionId.current) {
-      const averageAttention =
-        allScores.reduce((sum, score) => sum + score, 0) / allScores.length;
-      const peakAttention = Math.max(...allScores);
-      const lowestAttention = Math.min(...allScores);
-      const averageEyeOpenness =
-        dataPointCount > 0 ? eyeOpennessSum / dataPointCount : 0;
-
-      const sessionUpdate = {
-        endTime: new Date().toISOString(),
-        duration: sessionDuration,
-        averageAttention,
-        peakAttention,
-        lowestAttention,
-        totalBlinks: blinkCounter,
-        averageEyeOpenness,
-      };
+    // Calculate the final summary from metrics confirmed as saved by the backend.
+    if (currentSessionId.current) {
+      const sessionId = currentSessionId.current;
 
       try {
-        const response = await fetch(`/api/sessions/${currentSessionId.current}`, {
+        const metricsResponse = await fetch(
+          `/api/metrics/session/${sessionId}`
+        );
+
+        if (!metricsResponse.ok) {
+          throw new Error(
+            `Failed to retrieve session metrics: ${metricsResponse.status}`
+          );
+        }
+
+        const savedMetrics: Array<{
+          attentionScore: number;
+          eyeOpenness: number;
+          blinkDetected: number;
+        }> = await metricsResponse.json();
+
+        const scores = savedMetrics.map((metric) => metric.attentionScore);
+        const averageAttention =
+          scores.length > 0
+            ? scores.reduce((sum, score) => sum + score, 0) / scores.length
+            : null;
+
+        const peakAttention =
+          scores.length > 0 ? Math.max(...scores) : null;
+
+        const lowestAttention =
+          scores.length > 0 ? Math.min(...scores) : null;
+
+        const averageEyeOpenness =
+          savedMetrics.length > 0
+            ? savedMetrics.reduce(
+                (sum, metric) => sum + metric.eyeOpenness,
+                0
+              ) / savedMetrics.length
+            : null;
+
+        const totalBlinks = savedMetrics.reduce(
+          (sum, metric) => sum + metric.blinkDetected,
+          0
+        );
+
+        const sessionUpdate = {
+          endTime: new Date().toISOString(),
+          duration: sessionDuration,
+          averageAttention,
+          peakAttention,
+          lowestAttention,
+          totalBlinks,
+          averageEyeOpenness,
+        };
+
+        const response = await fetch(`/api/sessions/${sessionId}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(sessionUpdate),
@@ -291,25 +326,30 @@ export default function ActiveSession() {
 
         if (!response.ok) {
           const errorText = await response.text();
-          throw new Error(`Session update failed: ${response.status} ${errorText}`);
+          throw new Error(
+            `Session update failed: ${response.status} ${errorText}`
+          );
         }
 
-        queryClient.invalidateQueries({ queryKey: ["/api/sessions"] });
-        queryClient.invalidateQueries({ queryKey: ["/api/stats"] });
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["/api/sessions"] }),
+          queryClient.invalidateQueries({ queryKey: ["/api/stats"] }),
+        ]);
 
         toast({
           title: "Session Complete",
-          description: "Your session has been saved successfully.",
+          description: `Session saved. ${savedMetrics.length} attention samples processed.`,
         });
       } catch (error) {
         console.error("Error updating session:", error);
         toast({
           title: "Error Saving Session",
-          description: "Failed to save session statistics.",
+          description: "Failed to calculate or save session statistics.",
           variant: "destructive",
         });
       }
     }
+}
 
     // Always refresh dashboard data after stopping, even when no attention
     // samples were collected or the statistics-update branch was skipped.
